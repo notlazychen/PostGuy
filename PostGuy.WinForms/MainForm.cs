@@ -4,6 +4,7 @@ using System.Windows.Forms;
 using PostGuy.WinForms.Components;
 using PostGuy.WinForms.Models;
 using PostGuy.WinForms.Services;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 using Panel = System.Windows.Forms.Panel;
 
 namespace PostGuy.WinForms;
@@ -428,7 +429,8 @@ public partial class MainForm : Form
 
             statusLabelResp.Text = $"Status: {statusCode}";
             respHeadersInput.Text = respHeaders;
-            respBodyInput.Text = respBody;
+            var json = JsonSerializer.Serialize(JsonSerializer.Deserialize<object>(respBody), new JsonSerializerOptions { WriteIndented = true });
+            respBodyInput.Text = json;
             AutoSizeTextBoxToContent(respHeadersInput);
             AutoSizeTextBoxToContent(respBodyInput);
             statusLabel.Text = $"完成 — {statusCode}";
@@ -996,22 +998,23 @@ public partial class MainForm : Form
         using var form = new Form
         {
             Text = title,
-            Size = new Size(380, 150),
+            Size = new Size(380, 166),
             StartPosition = FormStartPosition.CenterParent,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
-            MinimizeBox = false
+            MinimizeBox = false,
+            Padding = new Padding(8)
         };
         var lbl = new Label { Text = label, Dock = DockStyle.Top, Height = 30, Padding = new Padding(8, 6, 0, 0) };
         var txt = new TextBox { Text = defaultValue, Dock = DockStyle.Top };
         var panel = new Panel { Dock = DockStyle.Bottom, Height = 46, Padding = new Padding(8) };
         var okBtn = new Button { Text = "确定", Size = new Size(80, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        okBtn.Location = new Point(form.ClientSize.Width - 180, 8);
+        okBtn.Location = new Point(panel.Width - 180, 8);
         okBtn.BackColor = SystemColors.Highlight;
         okBtn.ForeColor = Color.White;
         okBtn.FlatStyle = FlatStyle.Flat;
         var cancelBtn = new Button { Text = "取消", Size = new Size(80, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        cancelBtn.Location = new Point(form.ClientSize.Width - 90, 8);
+        cancelBtn.Location = new Point(panel.Width - 90, 8);
         cancelBtn.FlatStyle = FlatStyle.Flat;
         cancelBtn.FlatAppearance.BorderSize = 0;
         cancelBtn.Click += (_, _) => { form.DialogResult = DialogResult.Cancel; form.Close(); };
@@ -1022,53 +1025,5 @@ public partial class MainForm : Form
         form.Controls.Add(lbl);
         form.Controls.Add(panel);
         return form.ShowDialog(this) == DialogResult.OK ? txt.Text?.Trim() : null;
-    }
-}
-
-public class PassThroughTextBox : TextBox
-{
-    private const int WM_MOUSEWHEEL = 0x020A;
-    protected override void WndProc(ref Message m)
-    {
-        if (m.Msg == WM_MOUSEWHEEL && Parent != null)
-        {
-            var container = (ScrollableControl?)Parent;
-            while (container != null && !container.AutoScroll)
-                container = container.Parent as ScrollableControl;
-            if (container != null)
-            {
-                var pt = PointToScreen(new Point(m.LParam.ToInt32()));
-                var containerPt = container.PointToClient(pt);
-                var m2 = Message.Create(container.Handle, m.Msg, m.WParam,
-                    (IntPtr)((containerPt.Y << 16) | (containerPt.X & 0xFFFF)));
-                base.WndProc(ref m2);
-                return;
-            }
-        }
-        base.WndProc(ref m);
-    }
-}
-
-public class PassThroughRichTextBox : RichTextBox
-{
-    private const int WM_MOUSEWHEEL = 0x020A;
-    protected override void WndProc(ref Message m)
-    {
-        if (m.Msg == WM_MOUSEWHEEL && Parent != null)
-        {
-            var container = (ScrollableControl?)Parent;
-            while (container != null && !container.AutoScroll)
-                container = container.Parent as ScrollableControl;
-            if (container != null)
-            {
-                var pt = PointToScreen(new Point(m.LParam.ToInt32()));
-                var containerPt = container.PointToClient(pt);
-                var m2 = Message.Create(container.Handle, m.Msg, m.WParam,
-                    (IntPtr)((containerPt.Y << 16) | (containerPt.X & 0xFFFF)));
-                base.WndProc(ref m2);
-                return;
-            }
-        }
-        base.WndProc(ref m);
     }
 }

@@ -19,6 +19,7 @@ namespace PostGuy.WinForms
 
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             menuStrip = new MenuStrip();
             menuItemFile = new ToolStripMenuItem();
             menuItemNew = new ToolStripMenuItem();
@@ -96,7 +97,7 @@ namespace PostGuy.WinForms
             menuStrip.Items.AddRange(new ToolStripItem[] { menuItemFile, menuItemView });
             menuStrip.Location = new Point(0, 0);
             menuStrip.Name = "menuStrip";
-            menuStrip.Size = new Size(1200, 25);
+            menuStrip.Size = new Size(1248, 25);
             menuStrip.TabIndex = 1;
             // 
             // menuItemFile
@@ -135,10 +136,10 @@ namespace PostGuy.WinForms
             // 
             statusBar.Controls.Add(statusLabel);
             statusBar.Dock = DockStyle.Bottom;
-            statusBar.Location = new Point(0, 761);
+            statusBar.Location = new Point(0, 773);
             statusBar.Name = "statusBar";
             statusBar.Padding = new Padding(8, 5, 8, 5);
-            statusBar.Size = new Size(1200, 32);
+            statusBar.Size = new Size(1248, 32);
             statusBar.TabIndex = 2;
             // 
             // statusLabel
@@ -146,7 +147,7 @@ namespace PostGuy.WinForms
             statusLabel.Dock = DockStyle.Fill;
             statusLabel.Location = new Point(8, 5);
             statusLabel.Name = "statusLabel";
-            statusLabel.Size = new Size(1184, 22);
+            statusLabel.Size = new Size(1232, 22);
             statusLabel.TabIndex = 0;
             statusLabel.Text = "就绪";
             // 
@@ -164,7 +165,7 @@ namespace PostGuy.WinForms
             // splitContainer.Panel2
             // 
             splitContainer.Panel2.Controls.Add(rightPanel);
-            splitContainer.Size = new Size(1200, 736);
+            splitContainer.Size = new Size(1248, 748);
             splitContainer.SplitterDistance = 121;
             splitContainer.TabIndex = 0;
             // 
@@ -173,7 +174,7 @@ namespace PostGuy.WinForms
             crownTreeView.Dock = DockStyle.Fill;
             crownTreeView.Location = new Point(0, 0);
             crownTreeView.Name = "crownTreeView";
-            crownTreeView.Size = new Size(121, 736);
+            crownTreeView.Size = new Size(121, 748);
             crownTreeView.TabIndex = 0;
             // 
             // rightPanel
@@ -186,7 +187,7 @@ namespace PostGuy.WinForms
             rightPanel.Dock = DockStyle.Fill;
             rightPanel.Location = new Point(0, 0);
             rightPanel.Name = "rightPanel";
-            rightPanel.Size = new Size(1075, 736);
+            rightPanel.Size = new Size(1123, 748);
             rightPanel.TabIndex = 0;
             // 
             // responseContainer
@@ -197,7 +198,7 @@ namespace PostGuy.WinForms
             responseContainer.Dock = DockStyle.Fill;
             responseContainer.Location = new Point(0, 527);
             responseContainer.Name = "responseContainer";
-            responseContainer.Size = new Size(1075, 209);
+            responseContainer.Size = new Size(1123, 221);
             responseContainer.TabIndex = 0;
             // 
             // responseContent
@@ -211,7 +212,7 @@ namespace PostGuy.WinForms
             responseContent.Dock = DockStyle.Top;
             responseContent.Location = new Point(0, 34);
             responseContent.Name = "responseContent";
-            responseContent.Size = new Size(1058, 418);
+            responseContent.Size = new Size(1106, 418);
             responseContent.TabIndex = 0;
             // 
             // respBodyInput
@@ -222,7 +223,7 @@ namespace PostGuy.WinForms
             respBodyInput.Name = "respBodyInput";
             respBodyInput.ReadOnly = true;
             respBodyInput.ScrollBars = RichTextBoxScrollBars.None;
-            respBodyInput.Size = new Size(1058, 226);
+            respBodyInput.Size = new Size(1106, 226);
             respBodyInput.TabIndex = 0;
             respBodyInput.Text = "";
             respBodyInput.WordWrap = false;
@@ -233,7 +234,7 @@ namespace PostGuy.WinForms
             respBodyLabel.Location = new Point(0, 167);
             respBodyLabel.Name = "respBodyLabel";
             respBodyLabel.Padding = new Padding(2);
-            respBodyLabel.Size = new Size(1058, 25);
+            respBodyLabel.Size = new Size(1106, 25);
             respBodyLabel.TabIndex = 1;
             respBodyLabel.Text = "Body:";
             // 
@@ -244,7 +245,7 @@ namespace PostGuy.WinForms
             respHeadersInput.Multiline = true;
             respHeadersInput.Name = "respHeadersInput";
             respHeadersInput.ReadOnly = true;
-            respHeadersInput.Size = new Size(1058, 113);
+            respHeadersInput.Size = new Size(1106, 113);
             respHeadersInput.TabIndex = 2;
             // 
             // respHeadersLabel
@@ -253,7 +254,7 @@ namespace PostGuy.WinForms
             respHeadersLabel.Location = new Point(0, 29);
             respHeadersLabel.Name = "respHeadersLabel";
             respHeadersLabel.Padding = new Padding(2);
-            respHeadersLabel.Size = new Size(1058, 25);
+            respHeadersLabel.Size = new Size(1106, 25);
             respHeadersLabel.TabIndex = 3;
             respHeadersLabel.Text = "Headers:";
             // 
@@ -263,7 +264,7 @@ namespace PostGuy.WinForms
             statusLabelResp.Location = new Point(0, 0);
             statusLabelResp.Name = "statusLabelResp";
             statusLabelResp.Padding = new Padding(4, 5, 4, 5);
-            statusLabelResp.Size = new Size(1058, 29);
+            statusLabelResp.Size = new Size(1106, 29);
             statusLabelResp.TabIndex = 4;
             statusLabelResp.Text = "Status: --";
             // 
@@ -274,7 +275,7 @@ namespace PostGuy.WinForms
             responseToggle.FlatStyle = FlatStyle.Flat;
             responseToggle.Location = new Point(0, 0);
             responseToggle.Name = "responseToggle";
-            responseToggle.Size = new Size(1058, 34);
+            responseToggle.Size = new Size(1106, 34);
             responseToggle.TabIndex = 1;
             responseToggle.Text = "▼ Response";
             responseToggle.TextAlign = ContentAlignment.MiddleLeft;
@@ -287,7 +288,7 @@ namespace PostGuy.WinForms
             contentTabs.Location = new Point(0, 130);
             contentTabs.Name = "contentTabs";
             contentTabs.SelectedIndex = 0;
-            contentTabs.Size = new Size(1075, 397);
+            contentTabs.Size = new Size(1123, 397);
             contentTabs.TabIndex = 1;
             // 
             // headersTabPage
@@ -295,7 +296,7 @@ namespace PostGuy.WinForms
             headersTabPage.Controls.Add(headersPanel);
             headersTabPage.Location = new Point(4, 26);
             headersTabPage.Name = "headersTabPage";
-            headersTabPage.Size = new Size(1067, 367);
+            headersTabPage.Size = new Size(1115, 367);
             headersTabPage.TabIndex = 0;
             headersTabPage.Text = "Headers";
             // 
@@ -305,7 +306,7 @@ namespace PostGuy.WinForms
             headersPanel.Dock = DockStyle.Fill;
             headersPanel.Location = new Point(0, 0);
             headersPanel.Name = "headersPanel";
-            headersPanel.Size = new Size(1067, 367);
+            headersPanel.Size = new Size(1115, 367);
             headersPanel.TabIndex = 0;
             // 
             // headersGrid
@@ -313,7 +314,7 @@ namespace PostGuy.WinForms
             headersGrid.Dock = DockStyle.Fill;
             headersGrid.Location = new Point(0, 0);
             headersGrid.Name = "headersGrid";
-            headersGrid.Size = new Size(1067, 367);
+            headersGrid.Size = new Size(1115, 367);
             headersGrid.TabIndex = 0;
             // 
             // bodyTabPage
@@ -321,7 +322,7 @@ namespace PostGuy.WinForms
             bodyTabPage.Controls.Add(bodyPanel);
             bodyTabPage.Location = new Point(4, 26);
             bodyTabPage.Name = "bodyTabPage";
-            bodyTabPage.Size = new Size(1067, 367);
+            bodyTabPage.Size = new Size(1115, 367);
             bodyTabPage.TabIndex = 1;
             bodyTabPage.Text = "Body";
             // 
@@ -332,7 +333,7 @@ namespace PostGuy.WinForms
             bodyPanel.Dock = DockStyle.Fill;
             bodyPanel.Location = new Point(0, 0);
             bodyPanel.Name = "bodyPanel";
-            bodyPanel.Size = new Size(1067, 367);
+            bodyPanel.Size = new Size(1115, 367);
             bodyPanel.TabIndex = 0;
             // 
             // bodyContentPanel
@@ -345,7 +346,7 @@ namespace PostGuy.WinForms
             bodyContentPanel.Dock = DockStyle.Fill;
             bodyContentPanel.Location = new Point(0, 39);
             bodyContentPanel.Name = "bodyContentPanel";
-            bodyContentPanel.Size = new Size(1067, 328);
+            bodyContentPanel.Size = new Size(1115, 328);
             bodyContentPanel.TabIndex = 0;
             // 
             // formDataGrid
@@ -353,7 +354,7 @@ namespace PostGuy.WinForms
             formDataGrid.Dock = DockStyle.Fill;
             formDataGrid.Location = new Point(0, 68);
             formDataGrid.Name = "formDataGrid";
-            formDataGrid.Size = new Size(1067, 260);
+            formDataGrid.Size = new Size(1115, 260);
             formDataGrid.TabIndex = 0;
             formDataGrid.Visible = false;
             // 
@@ -364,7 +365,7 @@ namespace PostGuy.WinForms
             fdToolbar.Location = new Point(0, 34);
             fdToolbar.Name = "fdToolbar";
             fdToolbar.Padding = new Padding(2);
-            fdToolbar.Size = new Size(1067, 34);
+            fdToolbar.Size = new Size(1115, 34);
             fdToolbar.TabIndex = 1;
             fdToolbar.Visible = false;
             // 
@@ -382,7 +383,7 @@ namespace PostGuy.WinForms
             urlEncodedGrid.Dock = DockStyle.Fill;
             urlEncodedGrid.Location = new Point(0, 34);
             urlEncodedGrid.Name = "urlEncodedGrid";
-            urlEncodedGrid.Size = new Size(1067, 294);
+            urlEncodedGrid.Size = new Size(1115, 294);
             urlEncodedGrid.TabIndex = 2;
             urlEncodedGrid.Visible = false;
             // 
@@ -393,7 +394,7 @@ namespace PostGuy.WinForms
             urlEncToolbar.Location = new Point(0, 0);
             urlEncToolbar.Name = "urlEncToolbar";
             urlEncToolbar.Padding = new Padding(2);
-            urlEncToolbar.Size = new Size(1067, 34);
+            urlEncToolbar.Size = new Size(1115, 34);
             urlEncToolbar.TabIndex = 3;
             urlEncToolbar.Visible = false;
             // 
@@ -413,7 +414,7 @@ namespace PostGuy.WinForms
             bodyInput.Location = new Point(0, 0);
             bodyInput.Name = "bodyInput";
             bodyInput.ScrollBars = RichTextBoxScrollBars.Vertical;
-            bodyInput.Size = new Size(1067, 328);
+            bodyInput.Size = new Size(1115, 328);
             bodyInput.TabIndex = 4;
             bodyInput.Text = "";
             bodyInput.Visible = false;
@@ -428,7 +429,7 @@ namespace PostGuy.WinForms
             bodyToolbar.Location = new Point(0, 0);
             bodyToolbar.Name = "bodyToolbar";
             bodyToolbar.Padding = new Padding(2);
-            bodyToolbar.Size = new Size(1067, 39);
+            bodyToolbar.Size = new Size(1115, 39);
             bodyToolbar.TabIndex = 1;
             // 
             // btnFormatJson
@@ -468,7 +469,7 @@ namespace PostGuy.WinForms
             methodUrlPanel.Location = new Point(0, 74);
             methodUrlPanel.Name = "methodUrlPanel";
             methodUrlPanel.Padding = new Padding(2);
-            methodUrlPanel.Size = new Size(1075, 56);
+            methodUrlPanel.Size = new Size(1123, 56);
             methodUrlPanel.TabIndex = 2;
             // 
             // urlInput
@@ -478,7 +479,7 @@ namespace PostGuy.WinForms
             urlInput.Location = new Point(98, 0);
             urlInput.Name = "urlInput";
             urlInput.PlaceholderText = "输入URL...";
-            urlInput.Size = new Size(917, 26);
+            urlInput.Size = new Size(965, 26);
             urlInput.TabIndex = 0;
             // 
             // btnSend
@@ -488,7 +489,7 @@ namespace PostGuy.WinForms
             btnSend.FlatStyle = FlatStyle.Flat;
             btnSend.Font = new Font("Microsoft YaHei UI", 9F);
             btnSend.ForeColor = Color.White;
-            btnSend.Location = new Point(1021, -3);
+            btnSend.Location = new Point(1069, -3);
             btnSend.Name = "btnSend";
             btnSend.Size = new Size(51, 29);
             btnSend.TabIndex = 1;
@@ -515,14 +516,14 @@ namespace PostGuy.WinForms
             savePanel.Location = new Point(0, 41);
             savePanel.Name = "savePanel";
             savePanel.Padding = new Padding(4, 5, 4, 5);
-            savePanel.Size = new Size(1075, 33);
+            savePanel.Size = new Size(1123, 33);
             savePanel.TabIndex = 3;
             // 
             // btnClear
             // 
             btnClear.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnClear.FlatStyle = FlatStyle.Flat;
-            btnClear.Location = new Point(873, 0);
+            btnClear.Location = new Point(921, 0);
             btnClear.Name = "btnClear";
             btnClear.Size = new Size(54, 29);
             btnClear.TabIndex = 0;
@@ -532,7 +533,7 @@ namespace PostGuy.WinForms
             // 
             btnSaveArrow.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnSaveArrow.FlatStyle = FlatStyle.Flat;
-            btnSaveArrow.Location = new Point(933, 0);
+            btnSaveArrow.Location = new Point(981, 0);
             btnSaveArrow.Name = "btnSaveArrow";
             btnSaveArrow.Size = new Size(69, 29);
             btnSaveArrow.TabIndex = 1;
@@ -542,7 +543,7 @@ namespace PostGuy.WinForms
             // 
             btnSave.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnSave.FlatStyle = FlatStyle.Flat;
-            btnSave.Location = new Point(1008, 0);
+            btnSave.Location = new Point(1056, 0);
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(60, 29);
             btnSave.TabIndex = 2;
@@ -561,7 +562,7 @@ namespace PostGuy.WinForms
             requestTabBar.Dock = DockStyle.Top;
             requestTabBar.Location = new Point(0, 0);
             requestTabBar.Name = "requestTabBar";
-            requestTabBar.Size = new Size(1075, 41);
+            requestTabBar.Size = new Size(1123, 41);
             requestTabBar.TabIndex = 4;
             requestTabBar.WrapContents = false;
             // 
@@ -570,10 +571,11 @@ namespace PostGuy.WinForms
             AllowDrop = true;
             AutoScaleDimensions = new SizeF(7F, 17F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1200, 793);
+            ClientSize = new Size(1248, 805);
             Controls.Add(splitContainer);
             Controls.Add(menuStrip);
             Controls.Add(statusBar);
+            Icon = (Icon)resources.GetObject("$this.Icon");
             MainMenuStrip = menuStrip;
             Name = "MainForm";
             Text = "PostGuy";
