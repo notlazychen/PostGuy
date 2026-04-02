@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostGuy</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: { colors: { brand: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8' } } } }
+}
+</script>
+<style>
+  @keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation: fadeIn .15s ease }
+  .json-key { color: #059669 } .json-str { color: #d97706 } .json-num { color: #2563eb } .json-bool { color: #9333ea } .json-null { color: #94a3b8 }
+  .dark .json-key { color: #34d399 } .dark .json-str { color: #fbbf24 } .dark .json-num { color: #60a5fa } .dark .json-bool { color: #c084fc }
+  ::-webkit-scrollbar { width: 6px; height: 6px } ::-webkit-scrollbar-track { background: transparent } ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px }
+  .dark ::-webkit-scrollbar-thumb { background: #475569 }
+  textarea { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace }
+</style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 h-screen flex flex-col overflow-hidden">
+
+<!-- ── Top bar ── -->
+<header class="flex items-center h-12 px-4 bg-brand-600 dark:bg-brand-700 text-white shrink-0">
+  <h1 class="text-lg font-bold tracking-wide mr-auto">⚡ PostGuy</h1>
+  <button onclick="importCurl()" class="text-sm bg-white/20 hover:bg-white/30 px-3 py-1 rounded-md mr-2">导入 Curl</button>
+  <button onclick="toggleDark()" id="btnDark" class="text-xl px-2">🌙</button>
+</header>
+
+<!-- ── Main content ── -->
+<div class="flex flex-1 overflow-hidden">
+
+  <!-- ── Sidebar: Collections ── -->
+  <aside id="sidebar" class="w-60 shrink-0 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700">
+      <span class="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">集合</span>
+      <div class="flex gap-1">
+        <button onclick="createFolder()" class="text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 px-2 py-0.5 rounded" title="新建文件夹">📁+</button>
+        <button onclick="saveRequest()" class="text-xs bg-brand-500 hover:bg-brand-600 text-white px-2 py-0.5 rounded" title="保存请求">💾</button>
+      </div>
+    </div>
+    <div id="tree" class="flex-1 overflow-y-auto text-sm p-1"></div>
+  </aside>
+
+  <!-- ── Right: Request + Response ── -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- ── Request area ── -->
+    <div class="flex-1 flex flex-col overflow-hidden min-h-0">
+      <!-- Method + URL -->
+      <div class="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
+        <select id="method" class="w-28 px-2 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 font-mono font-bold text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+          <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option><option>PATCH</option>
+        </select>
+        <input id="url" type="text" placeholder="输入 URL..." class="flex-1 px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm focus:ring-2 focus:ring-brand-500 outline-none" onkeydown="if(event.key==='Enter')sendRequest()">
+        <button onclick="sendRequest()" id="btnSend" class="px-5 py-1.5 bg-brand-500 hover:bg-brand-600 text-white rounded-md font-semibold text-sm">发送</button>
+      </div>
+
+      <!-- Tabs: Headers / Body -->
+      <div class="flex border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
+        <button onclick="switchTab('headers')" id="tabHeaders" class="px-4 py-2 text-sm font-medium border-b-2 border-brand-500 text-brand-600 dark:text-brand-400">Headers</button>
+        <button onclick="switchTab('body')" id="tabBody" class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">Body</button>
+      </div>
+
+      <!-- Tab content -->
+      <div class="flex-1 overflow-auto min-h-0">
+        <!-- Headers tab -->
+        <div id="panelHeaders" class="p-2">
+          <table class="w-full text-sm">
+            <thead><tr class="text-left text-xs text-gray-500 dark:text-gray-400"><th class="w-10"></th><th class="w-2/5 px-2">Key</th><th class="px-2">Value</th><th class="w-10"></th></tr></thead>
+            <tbody id="headersBody"></tbody>
+          </table>
+          <button onclick="addHeaderRow()" class="mt-1 text-xs text-brand-500 hover:text-brand-600">+ 添加行</button>
+        </div>
+        <!-- Body tab -->
+        <div id="panelBody" class="hidden flex flex-col h-full">
+          <div class="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-gray-700 shrink-0">
+            <label class="text-xs text-gray-500">Content-Type:</label>
+            <select id="contentType" onchange="updateBodyVisibility()" class="text-sm px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 outline-none">
+              <option value="none">none</option>
+              <option value="application/json">application/json</option>
+              <option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded</option>
+              <option value="multipart/form-data">multipart/form-data</option>
+            </select>
+            <button onclick="formatJson()" id="btnFormat" class="hidden text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 px-2 py-1 rounded">格式化</button>
+          </div>
+          <div class="flex-1 overflow-hidden p-2">
+            <textarea id="bodyJson" class="hidden w-full h-full resize-none border border-gray-300 dark:border-gray-600 rounded-md p-2 text-sm bg-white dark:bg-gray-700 outline-none focus:ring-2 focus:ring-brand-500" placeholder='{"key":"value"}'></textarea>
+            <div id="bodyUrlEncoded" class="hidden">
+              <table class="w-full text-sm"><thead><tr class="text-left text-xs text-gray-500"><th class="w-10"></th><th class="w-2/5 px-2">Key</th><th class="px-2">Value</th><th class="w-10"></th></tr></thead><tbody id="urlEncodedBody"></tbody></table>
+              <button onclick="addUrlEncodedRow()" class="mt-1 text-xs text-brand-500 hover:text-brand-600">+ 添加行</button>
+            </div>
+            <div id="bodyFormData" class="hidden">
+              <table class="w-full text-sm"><thead><tr class="text-left text-xs text-gray-500"><th class="w-10"></th><th class="px-2 w-1/5">Key</th><th class="px-2 w-1/4">Value</th><th class="px-2 w-16">Type</th><th class="w-10"></th></tr></thead><tbody id="formDataBody"></tbody></table>
+              <button onclick="addFormDataRow()" class="mt-1 text-xs text-brand-500 hover:text-brand-600">+ 添加行</button>
+            </div>
+            <div id="bodyNone" class="flex items-center justify-center h-full text-gray-400 text-sm">选择 Content-Type 以编辑请求体</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Resizer ── -->
+    <div id="resizer" class="h-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-brand-400 cursor-row-resize shrink-0"></div>
+
+    <!-- ── Response area ── -->
+    <div id="responsePanel" class="flex flex-col overflow-hidden" style="height:40%">
+      <div class="flex items-center px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shrink-0">
+        <button onclick="toggleResponse()" id="btnToggleResp" class="text-sm font-medium mr-2">▼ Response</button>
+        <span id="respStatus" class="text-xs px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700">--</span>
+        <span id="respTime" class="text-xs text-gray-400 ml-2"></span>
+      </div>
+      <div id="respContent" class="flex-1 overflow-y-auto p-3 text-sm font-mono space-y-2 bg-white dark:bg-gray-800">
+        <div><span class="text-xs font-semibold text-gray-500 uppercase">Headers</span>
+          <pre id="respHeaders" class="mt-1 text-xs whitespace-pre-wrap text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900 rounded p-2 max-h-40 overflow-y-auto"></pre>
+        </div>
+        <div><span class="text-xs font-semibold text-gray-500 uppercase">Body</span>
+          <pre id="respBody" class="mt-1 text-xs whitespace-pre-wrap bg-gray-50 dark:bg-gray-900 rounded p-2 overflow-auto max-h-96"></pre>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Curl Import Modal ── -->
+<div id="curlModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-[600px] max-h-[80vh] flex flex-col">
+    <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 font-semibold">导入 Curl 命令</div>
+    <textarea id="curlInput" class="flex-1 min-h-[200px] p-4 text-sm resize-none outline-none bg-transparent" placeholder="粘贴 curl 命令..."></textarea>
+    <div class="flex justify-end gap-2 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+      <button onclick="closeCurlModal()" class="px-4 py-1.5 text-sm rounded-md border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">取消</button>
+      <button onclick="doParseCurl()" class="px-4 py-1.5 text-sm rounded-md bg-brand-500 hover:bg-brand-600 text-white">解析</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Save Modal ── -->
+<div id="saveModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-[400px]">
+    <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 font-semibold">保存请求</div>
+    <div class="p-4 space-y-3">
+      <div><label class="text-xs text-gray-500 block mb-1">集合</label>
+        <select id="saveCollection" class="w-full px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm outline-none"></select>
+      </div>
+      <div><label class="text-xs text-gray-500 block mb-1">名称</label>
+        <input id="saveName" class="w-full px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm outline-none" placeholder="请求名称">
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+      <button onclick="closeSaveModal()" class="px-4 py-1.5 text-sm rounded-md border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">取消</button>
+      <button onclick="doSave()" class="px-4 py-1.5 text-sm rounded-md bg-brand-500 hover:bg-brand-600 text-white">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// State
+// ══════════════════════════════════════
+let headers = [{ enabled: true, key: '', value: '' }];
+let urlEncoded = [{ enabled: true, key: '', value: '' }];
+let formData = [{ enabled: true, key: '', value: '', type: 'text' }];
+let collections = [];
+let responseCollapsed = false;
+
+// ══════════════════════════════════════
+// Dark mode
+// ══════════════════════════════════════
+function toggleDark() {
+  document.documentElement.classList.toggle('dark');
+  const isDark = document.documentElement.classList.contains('dark');
+  document.getElementById('btnDark').textContent = isDark ? '☀' : '🌙';
+}
+
+// ══════════════════════════════════════
+// Tabs
+// ══════════════════════════════════════
+function switchTab(tab) {
+  document.getElementById('panelHeaders').classList.toggle('hidden', tab !== 'headers');
+  document.getElementById('panelBody').classList.toggle('hidden', tab !== 'body');
+  document.getElementById('tabHeaders').className = `px-4 py-2 text-sm font-medium border-b-2 ${tab === 'headers' ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`;
+  document.getElementById('tabBody').className = `px-4 py-2 text-sm font-medium border-b-2 ${tab === 'body' ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`;
+}
+
+// ══════════════════════════════════════
+// Headers table
+// ══════════════════════════════════════
+function renderHeaders() {
+  const tbody = document.getElementById('headersBody');
+  tbody.innerHTML = headers.map((h, i) => `
+    <tr class="border-b border-gray-100 dark:border-gray-700/50">
+      <td class="py-1 text-center"><input type="checkbox" ${h.enabled ? 'checked' : ''} onchange="headers[${i}].enabled=this.checked" class="accent-brand-500"></td>
+      <td class="py-1 px-1"><input value="${esc(h.key)}" oninput="headers[${i}].key=this.value" class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent text-sm outline-none focus:ring-1 focus:ring-brand-500" placeholder="Key"></td>
+      <td class="py-1 px-1"><input value="${esc(h.value)}" oninput="headers[${i}].value=this.value" class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent text-sm outline-none focus:ring-1 focus:ring-brand-500" placeholder="Value"></td>
+      <td class="py-1 text-center"><button onclick="removeRow(headers,${i},renderHeaders)" class="text-gray-400 hover:text-red-500 text-lg leading-none">&times;</button></td>
+    </tr>`).join('');
+  if (headers.length === 0 || headers[headers.length - 1].key !== '') addHeaderRow();
+}
+
+function addHeaderRow() { headers.push({ enabled: true, key: '', value: '' }); renderHeaders(); }
+
+// ══════════════════════════════════════
+// Body
+// ══════════════════════════════════════
+function updateBodyVisibility() {
+  const ct = document.getElementById('contentType').value;
+  document.getElementById('bodyJson').classList.toggle('hidden', ct !== 'application/json');
+  document.getElementById('bodyUrlEncoded').classList.toggle('hidden', ct !== 'application/x-www-form-urlencoded');
+  document.getElementById('bodyFormData').classList.toggle('hidden', ct !== 'multipart/form-data');
+  document.getElementById('bodyNone').classList.toggle('hidden', ct !== 'none');
+  document.getElementById('btnFormat').classList.toggle('hidden', ct !== 'application/json');
+}
+
+function renderUrlEncoded() {
+  const tbody = document.getElementById('urlEncodedBody');
+  tbody.innerHTML = urlEncoded.map((r, i) => `
+    <tr class="border-b border-gray-100 dark:border-gray-700/50">
+      <td class="py-1 text-center"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="urlEncoded[${i}].enabled=this.checked" class="accent-brand-500"></td>
+      <td class="py-1 px-1"><input value="${esc(r.key)}" oninput="urlEncoded[${i}].key=this.value" class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent text-sm outline-none" placeholder="Key"></td>
+      <td class="py-1 px-1"><input value="${esc(r.value)}" oninput="urlEncoded[${i}].value=this.value" class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent text-sm outline-none" placeholder="Value"></td>
+      <td class="py-1 text-center"><button onclick="removeRow(urlEncoded,${i},renderUrlEncoded)" class="text-gray-400 hover:text-red-500 text-lg">&times;</button></td>
+    </tr>`).join('');
+}
+
+function addUrlEncodedRow() { urlEncoded.push({ enabled: true, key: '', value: '' }); renderUrlEncoded(); }
+
+function renderFormData() {
+  const tbody = document.getElementById('formDataBody');
+  tbody.innerHTML = formData.map((r, i) => `
+    <tr class="border-b border-gray-100 dark:border-gray-700/50">
+      <td class="py-1 text-center"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="formData[${i}].enabled=this.checked" class="accent-brand-500"></td>
+      <td class="py-1 px-1"><input value="${esc(r.key)}" oninput="formData[${i}].key=this.value" class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent text-sm outline-none" placeholder="Key"></td>
+      <td class="py-1 px-1"><input value="${esc(r.value)}" oninput="formData[${i}].value=this.value" class="w-full px-2 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent text-sm outline-none" placeholder="Value"></td>
+      <td class="py-1 px-1"><select onchange="formData[${i}].type=this.value" class="text-sm px-1 py-1 rounded border border-gray-200 dark:border-gray-600 bg-transparent outline-none">
+        <option ${r.type==='text'?'selected':''}>text</option><option ${r.type==='file'?'selected':''}>file</option></select></td>
+      <td class="py-1 text-center"><button onclick="removeRow(formData,${i},renderFormData)" class="text-gray-400 hover:text-red-500 text-lg">&times;</button></td>
+    </tr>`).join('');
+}
+
+function addFormDataRow() { formData.push({ enabled: true, key: '', value: '', type: 'text' }); renderFormData(); }
+function removeRow(arr, i, render) { arr.splice(i, 1); render(); }
+
+function formatJson() {
+  try {
+    const v = document.getElementById('bodyJson').value.trim();
+    if (!v) return;
+    document.getElementById('bodyJson').value = JSON.stringify(JSON.parse(v), null, 2);
+  } catch (e) { alert('JSON 格式错误: ' + e.message); }
+}
+
+// ══════════════════════════════════════
+// Send request
+// ══════════════════════════════════════
+async function sendRequest() {
+  const url = document.getElementById('url').value.trim();
+  if (!url) return alert('请输入 URL');
+  const method = document.getElementById('method').value;
+  const ct = document.getElementById('contentType').value;
+
+  const reqHeaders = headers.filter(h => h.key).map(h => ({ key: h.key, value: h.value, enabled: h.enabled }));
+  let body = '', reqFormData = [];
+  if (ct === 'application/json') body = document.getElementById('bodyJson').value;
+  else if (ct === 'application/x-www-form-urlencoded') reqFormData = urlEncoded.filter(r => r.key).map(r => ({ key: r.key, value: r.value, enabled: r.enabled, type: 'text' }));
+  else if (ct === 'multipart/form-data') reqFormData = formData.filter(r => r.key).map(r => ({ key: r.key, value: r.value, type: r.type, enabled: r.enabled }));
+
+  document.getElementById('btnSend').disabled = true;
+  document.getElementById('btnSend').textContent = '发送中...';
+  document.getElementById('respStatus').textContent = '...';
+  document.getElementById('respHeaders').textContent = '';
+  document.getElementById('respBody').textContent = '';
+
+  try {
+    const res = await fetch('/api/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method, url, headers: reqHeaders, body, bodyContentType: ct, formData: reqFormData })
+    });
+    const data = await res.json();
+    if (data.error) { document.getElementById('respStatus').textContent = 'Error'; document.getElementById('respBody').textContent = data.error; return; }
+
+    const sc = data.statusCode;
+    document.getElementById('respStatus').textContent = `${sc} ${statusText(sc)}`;
+    document.getElementById('respStatus').className = `text-xs px-2 py-0.5 rounded-full font-semibold ${sc < 300 ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' : sc < 400 ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300' : 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'}`;
+    document.getElementById('respHeaders').textContent = data.headers || '(无)';
+    document.getElementById('respBody').innerHTML = highlightJson(data.body || '(空)');
+    document.getElementById('respTime').textContent = `${data.elapsedMs}ms`;
+
+    if (responseCollapsed) toggleResponse();
+  } catch (e) {
+    document.getElementById('respStatus').textContent = 'Error';
+    document.getElementById('respBody').textContent = e.message;
+  } finally {
+    document.getElementById('btnSend').disabled = false;
+    document.getElementById('btnSend').textContent = '发送';
+  }
+}
+
+// ══════════════════════════════════════
+// Response toggle
+// ══════════════════════════════════════
+function toggleResponse() {
+  responseCollapsed = !responseCollapsed;
+  document.getElementById('respContent').classList.toggle('hidden', responseCollapsed);
+  document.getElementById('resizer').classList.toggle('hidden', responseCollapsed);
+  document.getElementById('btnToggleResp').textContent = responseCollapsed ? '▶ Response' : '▼ Response';
+  document.getElementById('responsePanel').style.height = responseCollapsed ? 'auto' : '40%';
+}
+
+// ══════════════════════════════════════
+// Curl import
+// ══════════════════════════════════════
+function importCurl() { document.getElementById('curlModal').classList.remove('hidden'); document.getElementById('curlInput').focus(); }
+function closeCurlModal() { document.getElementById('curlModal').classList.add('hidden'); }
+
+async function doParseCurl() {
+  const curl = document.getElementById('curlInput').value.trim();
+  if (!curl) return;
+  try {
+    const res = await fetch('/api/curl', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ curl }) });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    document.getElementById('method').value = data.method || 'GET';
+    document.getElementById('url').value = data.url || '';
+    headers = Object.entries(data.headers || {}).map(([k, v]) => ({ enabled: true, key: k, value: v }));
+    if (headers.length === 0) headers = [{ enabled: true, key: '', value: '' }];
+    renderHeaders();
+
+    if (data.body) {
+      const ct = data.headers?.['Content-Type'] || '';
+      if (ct.includes('application/json')) {
+        document.getElementById('contentType').value = 'application/json';
+        document.getElementById('bodyJson').value = data.body;
+      } else if (ct.includes('application/x-www-form-urlencoded')) {
+        document.getElementById('contentType').value = 'application/x-www-form-urlencoded';
+      } else if (data.body) {
+        document.getElementById('contentType').value = 'application/json';
+        document.getElementById('bodyJson').value = data.body;
+      }
+    } else {
+      document.getElementById('contentType').value = 'none';
+    }
+    updateBodyVisibility();
+    closeCurlModal();
+  } catch (e) { alert('解析失败: ' + e.message); }
+}
+
+// ══════════════════════════════════════
+// Collections
+// ══════════════════════════════════════
+async function loadCollections() {
+  const res = await fetch('/api/collections');
+  collections = await res.json();
+  renderTree();
+}
+
+function renderTree() {
+  const grouped = {};
+  collections.forEach(c => { (grouped[c.collection] ||= []).push(c); });
+  const tree = document.getElementById('tree');
+  tree.innerHTML = Object.entries(grouped).map(([coll, items]) => `
+    <div class="mb-1">
+      <div class="flex items-center px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer group" onclick="toggleFolder(this)">
+        <span class="mr-1 text-xs">📂</span><span class="flex-1 truncate font-medium">${esc(coll)}</span>
+        <button onclick="event.stopPropagation();deleteFolder('${esc(coll)}')" class="hidden group-hover:inline text-gray-400 hover:text-red-500 text-xs ml-1">✕</button>
+      </div>
+      <div class="ml-3">
+        ${items.map(it => `
+          <div class="flex items-center px-2 py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer group" onclick="loadRequest('${esc(it.collection)}','${esc(it.name)}')">
+            <span class="mr-1 text-xs">📄</span><span class="flex-1 truncate text-gray-600 dark:text-gray-400">${esc(it.name)}</span>
+            <button onclick="event.stopPropagation();deleteRequest('${esc(it.collection)}','${esc(it.name)}')" class="hidden group-hover:inline text-gray-400 hover:text-red-500 text-xs ml-1">✕</button>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function toggleFolder(el) {
+  const next = el.nextElementSibling;
+  if (next) next.classList.toggle('hidden');
+  const icon = el.querySelector('span');
+  icon.textContent = icon.textContent === '📂' ? '📁' : '📂';
+}
+
+async function loadRequest(collection, name) {
+  const res = await fetch(`/api/collections/${encodeURIComponent(collection)}/${encodeURIComponent(name)}`);
+  if (!res.ok) return alert('加载失败');
+  const data = await res.json();
+  document.getElementById('method').value = data.method || 'GET';
+  document.getElementById('url').value = data.url || '';
+  document.getElementById('contentType').value = data.bodyContentType || 'none';
+  document.getElementById('bodyJson').value = data.body || '';
+  headers = (data.headers && data.headers.length) ? data.headers.map(h => ({ enabled: h.enabled ?? true, key: h.key, value: h.value })) : [{ enabled: true, key: '', value: '' }];
+  urlEncoded = (data.formData || []).map(f => ({ enabled: f.enabled ?? true, key: f.key, value: f.value }));
+  if (urlEncoded.length === 0) urlEncoded = [{ enabled: true, key: '', value: '' }];
+  formData = (data.formData || []).map(f => ({ enabled: f.enabled ?? true, key: f.key, value: f.value, type: f.type || 'text' }));
+  if (formData.length === 0) formData = [{ enabled: true, key: '', value: '', type: 'text' }];
+  renderHeaders(); renderUrlEncoded(); renderFormData(); updateBodyVisibility();
+}
+
+function saveRequest() {
+  const sel = document.getElementById('saveCollection');
+  sel.innerHTML = [...new Set(collections.map(c => c.collection))].map(c => `<option>${esc(c)}</option>`).join('') + '<option value="__new__">+ 新建集合</option>';
+  document.getElementById('saveName').value = '';
+  document.getElementById('saveModal').classList.remove('hidden');
+}
+
+function closeSaveModal() { document.getElementById('saveModal').classList.add('hidden'); }
+
+async function doSave() {
+  let collection = document.getElementById('saveCollection').value;
+  const name = document.getElementById('saveName').value.trim();
+  if (!name) return alert('请输入名称');
+
+  if (collection === '__new__') {
+    collection = prompt('输入新集合名称:');
+    if (!collection) return;
+  }
+  if (!collection) return alert('请选择集合');
+
+  const method = document.getElementById('method').value;
+  const url = document.getElementById('url').value;
+  const ct = document.getElementById('contentType').value;
+  const body = document.getElementById('bodyJson').value;
+  const reqHeaders = headers.filter(h => h.key).map(h => ({ key: h.key, value: h.value, enabled: h.enabled }));
+  let reqFormData = [];
+  if (ct === 'application/x-www-form-urlencoded') reqFormData = urlEncoded.filter(r => r.key).map(r => ({ key: r.key, value: r.value, enabled: r.enabled, type: 'text' }));
+  else if (ct === 'multipart/form-data') reqFormData = formData.filter(r => r.key).map(r => ({ key: r.key, value: r.value, type: r.type, enabled: r.enabled }));
+
+  const res = await fetch('/api/collections/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ collection, name, data: { name, method, url, headers: reqHeaders, body, bodyContentType: ct, formData: reqFormData } })
+  });
+  const data = await res.json();
+  if (data.error) return alert(data.error);
+  closeSaveModal();
+  await loadCollections();
+}
+
+async function deleteRequest(coll, name) {
+  if (!confirm(`确定删除 ${coll}/${name}？`)) return;
+  await fetch(`/api/collections/${encodeURIComponent(coll)}/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  await loadCollections();
+}
+
+async function deleteFolder(coll) {
+  if (!confirm(`确定删除整个集合 "${coll}"？`)) return;
+  await fetch(`/api/collections/folder/${encodeURIComponent(coll)}`, { method: 'DELETE' });
+  await loadCollections();
+}
+
+async function createFolder() {
+  const name = prompt('文件夹名称:');
+  if (!name) return;
+  await fetch('/api/collections/folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  await loadCollections();
+}
+
+// ══════════════════════════════════════
+// Resizer
+// ══════════════════════════════════════
+function initResizer() {
+  const resizer = document.getElementById('resizer');
+  const panel = document.getElementById('responsePanel');
+  const main = panel.parentElement;
+  let startY, startH;
+  resizer.addEventListener('mousedown', e => {
+    e.preventDefault();
+    startY = e.clientY; startH = panel.offsetHeight;
+    const onMove = ev => {
+      const delta = startY - ev.clientY;
+      panel.style.height = Math.max(80, Math.min(main.offsetHeight - 200, startH + delta)) + 'px';
+    };
+    const onUp = () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+}
+
+// ══════════════════════════════════════
+// Helpers
+// ══════════════════════════════════════
+function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function statusText(code) {
+  const map = { 200:'OK',201:'Created',204:'No Content',301:'Moved',302:'Found',304:'Not Modified',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',408:'Request Timeout',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable' };
+  return map[code] || '';
+}
+
+function highlightJson(text) {
+  try {
+    const obj = JSON.parse(text);
+    text = JSON.stringify(obj, null, 2);
+  } catch {}
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"([^"]+)"(?=\s*:)/g, '<span class="json-key">"$1"</span>')
+    .replace(/:\s*"([^"]*)"/g, ': <span class="json-str">"$1"</span>')
+    .replace(/:\s*(\d+\.?\d*)/g, ': <span class="json-num">$1</span>')
+    .replace(/:\s*(true|false)/g, ': <span class="json-bool">$1</span>')
+    .replace(/:\s*(null)/g, ': <span class="json-null">$1</span>');
+}
+
+// ══════════════════════════════════════
+// Init
+// ══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  renderHeaders(); renderUrlEncoded(); renderFormData(); updateBodyVisibility(); initResizer(); loadCollections();
+});
+</script>
+</body>
+</html>
