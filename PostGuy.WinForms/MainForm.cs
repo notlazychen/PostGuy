@@ -191,13 +191,6 @@ public partial class MainForm : Form
         btnAddUrlEncoded.Click += (_, _) => urlEncodedGrid.Rows.Add(true, "", "");
         btnAddFormData.Click += (_, _) => formDataGrid.Rows.Add(true, "", "", "text", "");
 
-        // Response toggle
-        responseToggle.Click += (_, _) =>
-        {
-            responseContent.Visible = !responseContent.Visible;
-            responseToggle.Text = responseContent.Visible ? "▼ Response" : "▶ Response";
-        };
-
         // Tree events
         crownTreeView.DoubleClick += Tree_DoubleClick;
         crownTreeView.AfterSelect += Tree_AfterSelect;
@@ -326,8 +319,6 @@ public partial class MainForm : Form
         statusLabelResp.Text = s.RespStatusText;
         respHeadersInput.Text = s.RespHeaders;
         respBodyInput.Text = s.RespBody;
-        AutoSizeTextBoxToContent(respHeadersInput);
-        AutoSizeTextBoxToContent(respBodyInput);
 
         UpdateTabTitle();
     }
@@ -431,8 +422,6 @@ public partial class MainForm : Form
             respHeadersInput.Text = respHeaders;
             var json = JsonSerializer.Serialize(JsonSerializer.Deserialize<object>(respBody), new JsonSerializerOptions { WriteIndented = true });
             respBodyInput.Text = json;
-            AutoSizeTextBoxToContent(respHeadersInput);
-            AutoSizeTextBoxToContent(respBodyInput);
             statusLabel.Text = $"完成 — {statusCode}";
         }
         catch (OperationCanceledException) { statusLabel.Text = "请求超时"; }
@@ -506,8 +495,6 @@ public partial class MainForm : Form
         statusLabelResp.Text = "Status: --";
         respHeadersInput.Text = "";
         respBodyInput.Text = "";
-        AutoSizeTextBoxToContent(respHeadersInput);
-        AutoSizeTextBoxToContent(respBodyInput);
         _currentTab.FilePath = null;
         _currentTab.TabTitle = "<新建>";
         lblSavePath.Text = "";
